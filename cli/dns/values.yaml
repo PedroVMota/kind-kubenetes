@@ -1,0 +1,19 @@
+# =============================================================================
+# cli/dns/values.yaml — knobs for the Technitium DNS server deployment
+# -----------------------------------------------------------------------------
+# Technitium is a full DNS server WITH a web dashboard (plain CoreDNS has no UI).
+# These values are documented here for clarity; the actual objects are rendered
+# from cli/dns/manifests.yaml by cli/dns/init.sh (envsubst). Override the
+# corresponding variables in config.env where applicable.
+#
+#   image:            technitium/dns-server:${TECHNITIUM_VERSION}
+#   namespace:        dns
+#   webConsolePort:   5380         (dashboard, exposed at http://${DNS_DOMAIN})
+#   dnsPort:          53/tcp,53/udp
+#   adminPassword:    from secret 'technitium-admin' (see init.sh)
+#   storage:          emptyDir by default (kind is ephemeral); swap for a PVC
+#                     if you want zone persistence across pod restarts.
+#
+# Dashboard host:     ${DNS_DOMAIN}  (managed in /etc/hosts -> 127.0.0.1)
+# =============================================================================
+placeholder: "see cli/dns/manifests.yaml for the rendered objects"

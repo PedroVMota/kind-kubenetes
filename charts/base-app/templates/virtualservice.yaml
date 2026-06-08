@@ -1,0 +1,25 @@
+{{- if .Values.virtualService.enabled -}}
+{{- if not .Values.virtualService.host -}}
+{{- fail "virtualService.enabled is true but virtualService.host is empty" -}}
+{{- end -}}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ include "base-app.fullname" . }}
+  labels:
+    {{- include "base-app.labels" . | nindent 4 }}
+spec:
+  hosts:
+    - {{ .Values.virtualService.host | quote }}
+  gateways:
+    - {{ .Values.virtualService.gateway | quote }}
+  http:
+    - match:
+        - uri:
+            prefix: {{ .Values.virtualService.prefix | quote }}
+      route:
+        - destination:
+            host: {{ include "base-app.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: {{ .Values.service.port }}
+{{- end }}

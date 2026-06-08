@@ -1,0 +1,15 @@
+apiVersion: v2
+name: base-app
+description: >-
+  Reusable base chart for in-house platform apps. Renders a Deployment, Service,
+  ServiceAccount, optional ConfigMap and an Istio VirtualService that binds the
+  app's *.local host to the shared platform ingress Gateway.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - kind
+  - istio
+  - platform
+maintainers:
+  - name: platform-team

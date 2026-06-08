@@ -1,0 +1,54 @@
+# =============================================================================
+# gitops/root-app.yaml — app-of-apps / ApplicationSet (Phase 1 entrypoint)
+# -----------------------------------------------------------------------------
+# Applied imperatively ONCE by bootstrap.sh (envsubst fills ${GITEA_*}). From
+# then on ArgoCD self-manages: a Git directory generator discovers every folder
+# under gitops/apps/* in the EXTERNAL Gitea repo and renders the base-app chart
+# with each app's values.yaml (multi-source). Add a folder -> new app appears.
+# Delete it -> ArgoCD prunes it.
+#
+# Substituted variables: ${GITEA_REPO_URL}
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: root-app
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: ${GITEA_REPO_URL}
+        revision: HEAD
+        directories:
+          - path: gitops/apps/*
+  template:
+    metadata:
+      name: '{{.path.basename}}'
+      labels:
+        platform.local/managed-by: root-app
+    spec:
+      project: default
+      sources:
+        # Source A: the app folder, used only to expose its values.yaml via $values.
+        - repoURL: ${GITEA_REPO_URL}
+          targetRevision: HEAD
+          ref: values
+        # Source B: the in-repo reusable base chart, rendered with the app values.
+        - repoURL: ${GITEA_REPO_URL}
+          targetRevision: HEAD
+          path: charts/base-app
+          helm:
+            valueFiles:
+              - '$values/{{.path.path}}/values.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: apps
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ApplyOutOfSyncOnly=true

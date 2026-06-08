@@ -1,0 +1,33 @@
+# =============================================================================
+# cluster/kind-config.yaml — kind cluster definition (SUBSTRATE)
+# -----------------------------------------------------------------------------
+# NOTE: kind does not read shell variables. cluster/create.sh renders the final
+# config from this template with envsubst, substituting:
+#   ${KIND_NODE_IMAGE} ${ISTIO_HTTP_NODEPORT} ${ISTIO_HTTPS_NODEPORT}
+# and appending ${KIND_WORKERS} worker nodes.
+#
+# extraPortMappings map host 80/443 -> the Istio ingress gateway NodePorts so
+# that *.local -> 127.0.0.1 reaches Istio (kind nodes are isolated containers
+# with no host networking). Istio is the ONLY ingress; kind ships none, so there
+# is no Traefik/ingress-nginx conflict.
+# =============================================================================
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    image: ${KIND_NODE_IMAGE}
+    # Allow scheduling ingress on control-plane and expose host 80/443.
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      - containerPort: ${ISTIO_HTTP_NODEPORT}
+        hostPort: 80
+        protocol: TCP
+      - containerPort: ${ISTIO_HTTPS_NODEPORT}
+        hostPort: 443
+        protocol: TCP
+  # Worker nodes are appended by create.sh based on ${KIND_WORKERS}.

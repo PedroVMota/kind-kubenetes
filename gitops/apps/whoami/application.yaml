@@ -1,0 +1,38 @@
+# =============================================================================
+# gitops/apps/whoami/application.yaml — ILLUSTRATIVE single-app definition
+# -----------------------------------------------------------------------------
+# NOTE: The default discovery mechanism is the ApplicationSet in
+# gitops/root-app.yaml (a Git directory generator), which auto-creates an
+# Application for every folder under gitops/apps/*. You normally do NOT need
+# this file. It is provided to satisfy the application contract and to show the
+# equivalent standalone Application if you prefer managing apps individually
+# (in that case, disable the directory generator for this path).
+#
+# repoURL uses the EXTERNAL Gitea. Replace placeholders if applying by hand.
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: whoami
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: http://gitae.docker.local:8001/platform/kind-platform.git
+      targetRevision: HEAD
+      ref: values
+    - repoURL: http://gitae.docker.local:8001/platform/kind-platform.git
+      targetRevision: HEAD
+      path: charts/base-app
+      helm:
+        valueFiles:
+          - $values/gitops/apps/whoami/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: apps
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
