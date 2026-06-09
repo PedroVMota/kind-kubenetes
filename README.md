@@ -16,18 +16,45 @@ platform *integrates with*.
 
 ---
 
-## Assumptions (reasonable defaults — change in `config.env`)
+## Configuration — adapt it to YOUR machine (`.env`)
+
+You almost certainly do **not** have the exact same Gitea container name,
+domain, ports or network as the defaults. **You never edit `config.env`** (it is
+just defaults + derived URLs). Instead, copy the template and override only what
+differs:
+
+```bash
+cp .env.example .env
+$EDITOR .env          # set GITEA_CONTAINER_NAME, GITEA_HOST_DOMAIN, ports,
+                      # KIND_NETWORK, GITEA_TOKEN, ... — uncomment what you change
+```
+
+Load order (used identically by `lib/lib.sh` and the `Makefile`):
+
+```
+.env   ->   .env.local   ->   config.env
+(yours)     (your secrets)     (defaults + derived URLs)
+```
+
+`.env` and `.env.local` are **git-ignored** and always win; `config.env` only
+fills the gaps via `${VAR:-default}`, and recomputes derived values
+(`GITEA_URL_HOST`, `GITEA_REPO_URL`, ...) from whatever you set. Every variable
+in `.env.example` is overridable — Gitea connection, repo/org/user, credentials,
+resolution mode, kind network, domains, versions.
+
+## Assumptions (all overridable in `.env`)
 
 1. **Gitea is already running** and reachable from the host at
    `http://gitae.docker.local:8001` (reverse-proxy port `8001`, internal HTTP
    `3000`, SSH `222`). The host already resolves `gitae.docker.local` (e.g. via
    its own `/etc/hosts` or Docker DNS); this project does **not** manage that
-   entry.
+   entry. **Different setup? Set `GITEA_HOST_DOMAIN`, `GITEA_HTTP_PORT_HOST`,
+   `GITEA_SCHEME`, etc. in `.env`.**
 2. The Gitea container is named **`gitea`** and the kind Docker network is
-   **`kind`** (`GITEA_CONTAINER_NAME`, `KIND_NETWORK`).
+   **`kind`** — override `GITEA_CONTAINER_NAME` / `KIND_NETWORK` in `.env`.
 3. You provide a **Gitea API token** via `GITEA_TOKEN` (preferred) or a password
-   via `GITEA_PASSWORD`, exported in your shell or placed in a git-ignored
-   `.env.local`. Owner account defaults to `gitea_admin`.
+   via `GITEA_PASSWORD`, set in `.env` / `.env.local` (or exported in your
+   shell). Owner account defaults to `gitea_admin` (`GITEA_USER`).
 4. **Resolution mode is `host-gateway`** by default: pods resolve
    `gitae.docker.local` to the kind network gateway (the host), reaching the
    `:8001` reverse proxy. The `container` mode (connect Gitea to the kind
@@ -77,7 +104,8 @@ Phase 1  (declarative, ArgoCD, gitops/)
 .
 ├── Makefile                     # single entry point
 ├── README.md                    # this file
-├── config.env                   # ALL variables (versions, domains, Gitea, repoURL, network)
+├── config.env                   # DEFAULTS + derived values (don't edit; override via .env)
+├── .env.example                 # copy to .env (git-ignored) to override anything per-machine
 ├── lib/
 │   └── lib.sh                   # shared bash: logging, kube waits, hosts, gitea api, net wiring
 ├── cluster/                     # kind SUBSTRATE lifecycle
@@ -170,10 +198,10 @@ kind version && kubectl version --client && helm version
 ## Quickstart
 
 ```bash
-# 0) provide Gitea credentials (never committed)
-cat > .env.local <<'EOF'
-GITEA_TOKEN=<your-gitea-api-token>
-EOF
+# 0) adapt to your machine: copy the template, set Gitea conn + credentials
+cp .env.example .env
+$EDITOR .env          # at minimum set GITEA_TOKEN; override the Gitea
+                      # container/domain/ports/network if yours differ
 
 # 1) write platform domains to /etc/hosts (sudo)
 make hosts
@@ -294,7 +322,7 @@ The external Gitea is **never** modified or destroyed by any teardown target.
 - In `host-gateway` mode, confirm the Gitea reverse proxy binds an interface
   reachable from containers (e.g. `0.0.0.0:8001`, not `127.0.0.1:8001`).
 - Try `container` mode: set `GITEA_RESOLUTION_MODE=container` and
-  `GITEA_HTTP_PORT_HOST=3000` in `config.env`, then re-run `make install`.
+  `GITEA_HTTP_PORT_HOST=3000` in `.env`, then re-run `make install`.
 
 **CoreDNS not resolving `gitae.docker.local`**
 - Inspect the patched Corefile:
@@ -340,7 +368,8 @@ The external Gitea is **never** modified or destroyed by any teardown target.
 ## Security notes
 
 - No secrets are committed. `GITEA_TOKEN`/`GITEA_PASSWORD` come from the
-  environment or git-ignored `.env.local`. The Technitium admin password is
+  environment or the git-ignored `.env` / `.env.local` (`.env.example` is the
+  committed, secret-free template). The Technitium admin password is
   generated into a cluster Secret. The ArgoCD repo credential is stored only as
   a cluster Secret. For production, adopt sealed-secrets / external-secrets.
 - Push credentials are embedded only in the local `gitea` remote URL (kept out

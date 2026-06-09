@@ -15,8 +15,13 @@ SHELL := bash
 .DEFAULT_GOAL := help
 
 ROOT := $(shell pwd)
-# Pull a few values for echoing in recipes (full set is sourced inside scripts).
-include_cfg = set -a; source $(ROOT)/config.env; set +a
+# Load config the same way lib/lib.sh does: .env -> .env.local -> config.env
+# (user files win; config.env only fills defaults). Used by recipes that echo
+# or branch on variables; scripts source lib/lib.sh which does the same.
+include_cfg = set -a; \
+	[ -f $(ROOT)/.env ] && source $(ROOT)/.env; \
+	[ -f $(ROOT)/.env.local ] && source $(ROOT)/.env.local; \
+	source $(ROOT)/config.env; set +a
 
 .PHONY: help
 help: ## Show this help

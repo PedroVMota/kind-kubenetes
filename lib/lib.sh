@@ -15,14 +15,21 @@
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO_ROOT
 
-# Load central config exactly once.
+# Load configuration exactly once.
+# Order (later overrides earlier for plain vars; config.env only fills defaults
+# via ${VAR:-...} so user files always WIN):
+#   1. .env        — your machine-specific overrides (git-ignored)
+#   2. .env.local  — secrets / personal overrides (git-ignored)
+#   3. config.env  — defaults + derived values (committed)
 if [[ -z "${__CONFIG_LOADED:-}" ]]; then
+  set -a
   # shellcheck disable=SC1091
-  set -a; source "$REPO_ROOT/config.env"; set +a
-  # Optional git-ignored secrets file.
-  if [[ -f "$REPO_ROOT/.env.local" ]]; then
-    set -a; source "$REPO_ROOT/.env.local"; set +a
-  fi
+  [[ -f "$REPO_ROOT/.env" ]]       && source "$REPO_ROOT/.env"
+  # shellcheck disable=SC1091
+  [[ -f "$REPO_ROOT/.env.local" ]] && source "$REPO_ROOT/.env.local"
+  # shellcheck disable=SC1091
+  source "$REPO_ROOT/config.env"
+  set +a
   __CONFIG_LOADED=1
 fi
 
