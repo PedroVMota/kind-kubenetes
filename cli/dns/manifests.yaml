@@ -1,0 +1,93 @@
+# =============================================================================
+# cli/dns/manifests.yaml — Technitium DNS server + dashboard (rendered by init.sh)
+# -----------------------------------------------------------------------------
+# Placeholders substituted by cli/dns/init.sh via envsubst:
+#   ${TECHNITIUM_VERSION} ${DNS_DOMAIN}
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: technitium
+  namespace: dns
+  labels:
+    app.kubernetes.io/name: technitium
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: technitium
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: technitium
+    spec:
+      containers:
+        - name: technitium
+          image: technitium/dns-server:${TECHNITIUM_VERSION}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DNS_SERVER_DOMAIN
+              value: "${DNS_DOMAIN}"
+            - name: DNS_SERVER_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: technitium-admin
+                  key: password
+            # Bind the web console explicitly.
+            - name: DNS_SERVER_WEB_SERVICE_HTTP_PORT
+              value: "5380"
+          ports:
+            - { name: dns-udp, containerPort: 53, protocol: UDP }
+            - { name: dns-tcp, containerPort: 53, protocol: TCP }
+            - { name: web,     containerPort: 5380, protocol: TCP }
+          readinessProbe:
+            httpGet: { path: /, port: 5380 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: 5380 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dns
+      volumes:
+        # emptyDir: kind is ephemeral. Replace with a PVC for zone persistence.
+        - name: config
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: technitium
+  namespace: dns
+  labels:
+    app.kubernetes.io/name: technitium
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: technitium
+  ports:
+    - { name: dns-udp, port: 53, targetPort: 53, protocol: UDP }
+    - { name: dns-tcp, port: 53, targetPort: 53, protocol: TCP }
+    - { name: web,     port: 5380, targetPort: 5380, protocol: TCP }
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: technitium-dashboard
+  namespace: dns
+spec:
+  hosts:
+    - "${DNS_DOMAIN}"
+  gateways:
+    - istio-system/platform-gateway
+  http:
+    - route:
+        - destination:
+            host: technitium.dns.svc.cluster.local
+            port:
+              number: 5380

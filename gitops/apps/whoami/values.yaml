@@ -1,0 +1,30 @@
+# =============================================================================
+# gitops/apps/whoami/values.yaml — sample GitOps app (rendered via base-app)
+# -----------------------------------------------------------------------------
+# The root ApplicationSet renders charts/base-app with THIS values file.
+# To add your own app: copy this folder, change the values, commit + push.
+# Remember to add `127.0.0.1 whoami.local` via hosts/entries + `make hosts`
+# (or point your resolver at the in-cluster DNS) so the host can resolve it.
+# =============================================================================
+nameOverride: whoami
+
+image:
+  repository: traefik/whoami
+  tag: "v1.10.4"          # pinned, never latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+containerPort: 80
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 80
+
+virtualService:
+  enabled: true
+  host: "whoami.local"    # reachable via Istio ingress on host :80
+  gateway: "istio-system/platform-gateway"
+  prefix: "/"
+
+probePath: "/"

@@ -1,0 +1,21 @@
+# =============================================================================
+# cli/istio/gateway.yaml — the single shared platform ingress Gateway
+# -----------------------------------------------------------------------------
+# Every host-reachable platform service binds its *.local host to this Gateway
+# via a VirtualService. This is the ONE ingress for the whole kind cluster.
+# =============================================================================
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: platform-gateway
+  namespace: istio-system
+spec:
+  selector:
+    istio: ingressgateway      # matches the istio-ingressgateway deployment
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*.local"            # all platform domains (argocd/dns/istio/<app>.local)

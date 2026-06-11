@@ -1,0 +1,15 @@
+# =============================================================================
+# hosts/entries — platform *.local domains managed in /etc/hosts
+# -----------------------------------------------------------------------------
+# `make hosts`   writes these between the managed markers in /etc/hosts (sudo).
+# `make unhosts` removes that block.
+#
+# Only platform host-access domains belong here. gitae.docker.local is EXTERNAL
+# pre-existing infrastructure and is intentionally NOT managed here.
+#
+# All point to 127.0.0.1 → kind extraPortMapping (80/443) → Istio ingress.
+# Lines starting with # and blank lines are ignored by the writer.
+# =============================================================================
+127.0.0.1   argocd.local
+127.0.0.1   dns.local
+127.0.0.1   istio.local

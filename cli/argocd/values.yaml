@@ -1,0 +1,33 @@
+# =============================================================================
+# cli/argocd/values.yaml — argo-helm (argo-cd) chart override
+# -----------------------------------------------------------------------------
+# Istio terminates ingress and talks HTTP to argocd-server, so run the server
+# insecure (no TLS inside the mesh hop). The dashboard is exposed at
+# argocd.local via the VirtualService created in cli/argocd/init.sh.
+# =============================================================================
+global:
+  domain: argocd.local
+
+configs:
+  params:
+    # Serve plain HTTP; Istio handles host routing on :80.
+    server.insecure: true
+  cm:
+    # Allow the root app-of-apps to live in any project.
+    application.instanceLabelKey: argocd.argoproj.io/instance
+
+server:
+  # ClusterIP — exposure is via Istio VirtualService, not a Service LB.
+  service:
+    type: ClusterIP
+  # No bundled ingress; Istio is the ingress.
+  ingress:
+    enabled: false
+
+# Keep the footprint small for a local kind cluster.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  enabled: true        # required for the ApplicationSet root app (Phase 1)

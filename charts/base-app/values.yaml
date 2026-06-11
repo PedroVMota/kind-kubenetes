@@ -1,0 +1,62 @@
+# =============================================================================
+# charts/base-app/values.yaml — defaults for the reusable base chart
+# Each app overrides these via its own gitops/apps/<app>/values.yaml.
+# =============================================================================
+
+# Application name (defaults to the release name when empty).
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: nginxinc/nginx-unprivileged
+  tag: "1.27-alpine"          # pin explicit versions, never latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# Container port the app listens on.
+containerPort: 8080
+
+# Service configuration.
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+serviceAccount:
+  create: true
+  name: ""
+
+# Istio VirtualService — binds host -> shared platform gateway -> this Service.
+virtualService:
+  enabled: true
+  # The *.local host that reaches this app from the browser via Istio ingress.
+  host: ""                    # e.g. "whoami.local" (REQUIRED when enabled)
+  gateway: "istio-system/platform-gateway"
+  # Route prefix.
+  prefix: "/"
+
+# Optional ConfigMap mounted at /config (key/value data).
+config:
+  enabled: false
+  mountPath: /config
+  data: {}
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+# Extra environment variables: list of {name, value}.
+env: []
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Liveness/readiness probe path (HTTP GET on containerPort).
+probePath: "/"
